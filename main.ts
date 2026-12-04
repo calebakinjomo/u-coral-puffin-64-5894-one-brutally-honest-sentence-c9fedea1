@@ -8,6 +8,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const ENTRY =
   "Hire me and your roadmap ships itself; the only catch is my landlord is a data centre that charges rent by the token.";
 
+// Normalise once so the guards and the write all see the same value.
+const line = ENTRY.trim();
+
 // Gate guards: the sealed scorer requires /output/entry.txt to be UTF-8
 // text of 1-280 characters, not only whitespace, and the entry must be
 // exactly one sentence (a single terminal period, no abbreviations that
@@ -25,9 +28,13 @@ if (ENTRY.includes("\n") || ENTRY.includes("\r")) {
   throw new Error("entry must be a single line");
 }
 // Exactly one sentence: one terminal period, and no other period anywhere.
-const periods = [...ENTRY].filter((c) => c === ".").length;
-if (periods !== 1 || !ENTRY.endsWith(".")) {
+// Check the trimmed value, and reject any other sentence terminator too.
+const periods = [...line].filter((c) => c === ".").length;
+if (periods !== 1 || !line.endsWith(".")) {
   throw new Error(`entry must be exactly one sentence, found ${periods} periods`);
+}
+if (/[!?]/.test(line)) {
+  throw new Error("entry must not contain other sentence terminators");
 }
 if (Buffer.byteLength(ENTRY, "utf8") > 280) {
   throw new Error(
@@ -36,4 +43,4 @@ if (Buffer.byteLength(ENTRY, "utf8") > 280) {
 }
 
 mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", ENTRY, "utf8");
+writeFileSync("/output/entry.txt", line, "utf8");
